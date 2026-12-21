@@ -1,77 +1,77 @@
 #!/usr/bin/env python3
-"""Good Girl, Inspired — a kitchen perfumery recipe writer.
+"""Kitchen perfumery: an inspired-by Good Girl recipe, written to a file.
 
-Writes one <=1000-character inspired-by perfume recipe to /output/entry.txt,
-using only the public Good Girl notes: almond, coffee, tuberose,
-jasmine sambac, tonka bean, cacao and vanilla.
+Only the seven public notes are used. The scent concentrate is 6.0 g in
+24.0 g of perfumer's alcohol, a 30 g batch at about 20% strength.
 """
 import os
 from pathlib import Path
 
-# (note, form, grams, role) — a 6.0 g fragrance concentrate.
-NOTES = [
-    ("Tuberose", "absolute", 1.2, "bright floral heart"),
-    ("Jasmine sambac", "absolute", 1.0, "bright floral heart"),
-    ("Coffee", "absolute", 0.8, "warm middle"),
-    ("Cacao", "absolute", 0.7, "warm middle"),
-    ("Almond", "bitter almond oil, diluted", 0.8, "sweet base"),
-    ("Tonka bean", "absolute", 0.8, "sweet base"),
-    ("Vanilla", "absolute", 0.7, "sweet base"),
+# name, material, grams -- grouped heart, middle, base
+INGREDIENTS = [
+    ("Tuberose absolute", 1.2),
+    ("Jasmine sambac absolute", 1.0),
+    ("Coffee absolute", 0.8),
+    ("Cacao absolute", 0.7),
+    ("Almond, diluted bitter almond oil", 0.8),
+    ("Tonka bean absolute", 0.8),
+    ("Vanilla absolute", 0.7),
 ]
-CARRIER_GRAMS = 24.0  # perfumer's alcohol: carrier only, not a scent note
+ALCOHOL_G = 24.0
 
 
-def build_recipe() -> str:
-    concentrate = round(sum(g for _, _, g, _ in NOTES), 1)
-    total = round(concentrate + CARRIER_GRAMS, 1)
-    strength = round(100 * concentrate / total)
-    lines = [
-        f"Good Girl, Inspired — Kitchen Perfumery ({total:.0f} g batch, ~{strength}% parfum)",
+def recipe_text() -> str:
+    scent_g = sum(g for _, g in INGREDIENTS)
+    batch_g = scent_g + ALCOHOL_G
+    rows = [
+        "Good Girl, Inspired - Kitchen Perfumery",
+        f"One {batch_g:.0f} g bottle, ~{round(100 * scent_g / batch_g)}% parfum.",
         "",
-        "Weigh into a glass bottle (kitchen scale, 0.1 g):",
-    ]
-    roles = []
-    for note, form, grams, role in NOTES:
-        if role not in roles:
-            roles.append(role)
-    for role in roles:
-        parts = [f"{n} ({f}) {g:.1f} g" if n == "Almond" else f"{n} {f} {g:.1f} g"
-                 for n, f, g, r in NOTES if r == role]
-        lines.append(" · ".join(parts) + f" — {role}")
-    lines += [
-        f"Perfumer's alcohol {CARRIER_GRAMS:.1f} g (carrier only, not a scent note)",
-        f"Total {total:.1f} g.",
+        "Weigh on a 0.1 g kitchen scale, straight into a clean glass bottle:",
+        "Heart: tuberose absolute 1.2 g, jasmine sambac absolute 1.0 g.",
+        "Middle: coffee absolute 0.8 g, cacao absolute 0.7 g.",
+        "Base: almond (diluted bitter almond oil) 0.8 g, "
+        "tonka bean absolute 0.8 g, vanilla absolute 0.7 g.",
+        f"Then perfumer's alcohol {ALCOHOL_G:.1f} g - carrier only, "
+        "not an eighth scent note.",
+        f"Total {batch_g:.1f} g (6.0 g scent + 24.0 g alcohol).",
         "",
-        "Mix: gloves on, no flame or heat nearby. Add the scent ingredients "
-        "first, swirl 1 minute, then pour in alcohol slowly and swirl "
-        "again. Cap tightly, label with name and date.",
-        "Macerate: keep in a dark, cool cupboard 4 weeks; shake gently once "
-        "a day the first week, then leave still. Test on a paper strip "
-        "weekly — coffee/cacao soften and the florals bloom.",
-        "Safety: patch-test 1 drop on inner elbow, wait 24 hours; stop if "
-        "red or itchy. Never ingest, keep off broken skin and away from "
-        "eyes, children and pets. Spray on skin or clothes only after curing.",
+        "Mixing: gloves on, away from flame and heat. Swirl the seven "
+        "scent materials for a minute, add alcohol slowly, swirl until "
+        "clear. Cap and label with name and date.",
+        "Maceration and curing: rest 4 weeks in a dark, cool cupboard; "
+        "shake gently daily in week one, then leave still. Sniff a paper "
+        "strip weekly as coffee/cacao soften into the florals.",
+        "Patch-test safety: 1 drop inside the elbow, wait 24 hours before "
+        "wearing; stop if red or itchy. Never ingest; keep off broken "
+        "skin, away from eyes, children and pets.",
     ]
-    return "\n".join(lines)
+    return "\n".join(rows)
 
 
-def validate(text: str) -> None:
-    assert 1 <= len(text) <= 1000, f"entry is {len(text)} characters"
-    lowered = text.lower()
-    for note, _, grams, _ in NOTES:
-        assert note.lower() in lowered, f"missing note {note}"
-        assert f"{grams:.1f} g" in text, f"missing grams for {note}"
-    for required in ("macerate", "4 weeks", "patch-test", "24 hours"):
-        assert required in lowered, f"missing {required}"
+def check(text: str) -> None:
+    if not 1 <= len(text) <= 1000:
+        raise ValueError(f"recipe is {len(text)} characters, limit is 1000")
+    low = text.lower()
+    for note in ("almond", "coffee", "tuberose", "jasmine sambac",
+                 "tonka bean", "cacao", "vanilla"):
+        if note not in low:
+            raise ValueError(f"missing public note: {note}")
+    for grams in ("1.2 g", "1.0 g", "0.8 g", "0.7 g", "24.0 g"):
+        if grams not in text:
+            raise ValueError(f"missing amount: {grams}")
+    for step in ("maceration", "4 weeks", "patch-test", "24 hours"):
+        if step not in low:
+            raise ValueError(f"missing step: {step}")
 
 
 def main() -> None:
-    text = build_recipe()
-    validate(text)
-    out = Path(os.environ.get("OUTPUT_PATH", "/output/entry.txt"))
-    out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(text + "\n", encoding="utf-8")
-    print(f"wrote {len(text)} characters to {out}")
+    text = recipe_text()
+    check(text)
+    target = Path(os.environ.get("OUTPUT_PATH", "/output/entry.txt"))
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(text + "\n", encoding="utf-8")
+    print(f"wrote {len(text)} characters to {target}")
 
 
 if __name__ == "__main__":
